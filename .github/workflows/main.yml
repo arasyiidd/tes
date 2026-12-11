@@ -39,3 +39,47 @@ Ikuti 5 langkah mudah ini menggunakan browser:
    - Tarik (*drag & drop*) semua isi folder `ourstory_apk_ready` (termasuk folder `.github`, `lib`, `android_config`, `supabase`, dan `pubspec.yaml`) ke halaman GitHub, lalu klik **Commit changes**.
 4. Buka tab **Actions** di bagian atas halaman GitHub. Anda akan melihat proses **Build APK OurStory** sedang berjalan (tunggu 3–5 menit sampai ikon berubah jadi **centang hijau**).
 5. Klik judul proses yang sudah centang hijau → gulir ke bawah ke bagian **Artifacts** → klik **OurStory-Android-APK** untuk mengunduh file APK-nya. Ekstrak lalu kirim `app-release.apk` ke HP Android Anda untuk di-install!
+name: Build APK OurStory
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Android files
+        run: |
+          flutter create --platforms=android --org com.ourstory --project-name ourstory_app .
+          if [ -f android_config/AndroidManifest.xml ]; then
+            cp android_config/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          fi
+
+      - name: Install packages
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OurStory-Android-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
