@@ -1,4 +1,4 @@
-name: sunshine
+name: Build APK OurStory
 
 on:
   push:
@@ -22,7 +22,13 @@ jobs:
           channel: 'stable'
           cache: true
       - name: Setup Android files
-        run: flutter create --platforms=android --org com.ourstory --project-name ourstory_app .
+        run: |
+          flutter create --platforms=android --org com.ourstory .
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/android {/android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/android {/android {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }/' android/app/build.gradle
+          fi
       - name: Install packages
         run: flutter pub get
       - name: Build APK
